@@ -1,49 +1,60 @@
-# DAO (Data Access Object) - concentra o acesso aos dados.
-# Todo o SQL do projeto fica aqui. O Controller nao conhece SQL.
+# Importa a conexão compartilhada com o banco.
+from extensions import db
 
-from database import conectar
+# Importa o modelo que representa os eventos.
 from models.evento import Evento
 
 
+# Concentra as operações de banco relacionadas aos eventos.
 class EventoDAO:
 
-    # Insere um evento no banco e confirma a transacao.
+    @staticmethod
+    def confirmar():
+        # Tenta confirmar as alterações no banco.
+        try:
+            db.session.commit()
+
+        # Se houver erro, desfaz a transação e informa a falha.
+        except Exception:
+            db.session.rollback()
+            raise
+
     @staticmethod
     def salvar(evento):
-        conexao = conectar()
-        cursor = conexao.cursor()
-        cursor.execute(
-            "INSERT INTO evento (nome, data, local, vagas) VALUES (?, ?, ?, ?)",
-            (evento.nome, evento.data, evento.local, evento.vagas)
-        )
-        conexao.commit()   # sem o commit, nada e gravado
-        conexao.close()
+        # Prepara um novo evento para inserção.
+        db.session.add(evento)
 
-    # Consulta os eventos e devolve uma lista de objetos Evento.
+        # Confirma a gravação.
+        EventoDAO.confirmar()
+
     @staticmethod
     def listar():
-        conexao = conectar()
-        cursor = conexao.cursor()
-        cursor.execute("SELECT id, nome, data, local, vagas FROM evento")
-        linhas = cursor.fetchall()
-        conexao.close()
+        # Seleciona todos os eventos, ordenados pelo ID.
+        consulta = db.select(Evento).order_by(Evento.id)
 
-        # O banco devolve tuplas. Convertemos cada tupla em um objeto
-        # para a View escrever e.nome em vez de linha[1].
-        eventos = []
-        for linha in linhas:
-            evento = Evento(linha[1], linha[2], linha[3], linha[4], id=linha[0])
-            eventos.append(evento)
-        return eventos
+        # Executa a consulta e devolve os objetos encontrados.
+        return db.session.scalars(consulta).all()
+
     @staticmethod
-def atualizar(evento, nome, data, local, vagas):
-    evento.nome = nome
-    evento.data = data
-    evento.local = local
-    evento.vagas = vagas
-    db.session.commit()
+    def buscar_por_id(id):
+        # Busca um evento pelo ID. Retorna None se ele não existir.
+        return db.session.get(Evento, id)
 
-@staticmethod
-def buscar_por_id(id):
-    return Evento.query.get(id)
-    
+    @staticmethod
+    def atualizar(evento, nome, data, local, vagas):
+        # Substitui os valores do evento pelos dados recebidos.
+        evento.nome = nome
+        evento.data = data
+        evento.local = local
+        evento.vagas = vagas
+
+        # Confirma as alterações no banco.
+        EventoDAO.confirmar()
+
+    @staticmethod
+    def excluir(evento):
+        # Marca o evento para exclusão.
+        db.session.delete(evento)
+
+        # Confirma a exclusão no banco.
+        EventoDAO.confirmar()

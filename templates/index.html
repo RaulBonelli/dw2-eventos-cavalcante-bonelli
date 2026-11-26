@@ -1,27 +1,98 @@
-<!doctype html>
-<html lang="pt-br">
-  <head>
-    <meta charset="utf-8">
-    <title>Eventos Acadêmicos</title>
-  </head>
-  <body>
+<!-- Reutiliza a estrutura, o tema e as mensagens da base. -->
+{% extends "base.html" %}
+
+{% block titulo %}Eventos Acadêmicos{% endblock %}
+
+{% block conteudo %}
     <h1>Eventos Acadêmicos</h1>
 
-    <form method="post">
-      <input name="nome"  placeholder="Nome" required>
-      <input name="data"  placeholder="Data (AAAA-MM-DD)" required>
-      <input name="local" placeholder="Local">
-      <input name="vagas" placeholder="Vagas">
-      <button type="submit">Cadastrar</button>
+    <!-- O JavaScript habilita o botão de mostrar e ocultar. -->
+    <button type="button" id="alternar" hidden>Mostrar ou ocultar formulário</button>
+
+    <!-- Mostra erros do envio tradicional do formulário. -->
+    {% if erro %}
+        <p role="alert">{{ erro }}</p>
+    {% endif %}
+
+    <!-- data-api informa ao JavaScript o endereço da API.
+         Os outros data-* guardam os endereços das ações de cada evento.
+         method e action mantêm o cadastro tradicional funcionando. -->
+    <form id="cadastro-evento" method="post" action="{{ url_for('evento.index') }}" data-api="{{ url_for('evento.api_listar') }}" data-editar="{{ url_for('evento.editar', id=0) }}" data-excluir="{{ url_for('evento.excluir', id=0) if g.usuario.perfil == 'admin' else '' }}">
+
+        <!-- Token usado pelo formulário e pelas ações da lista. -->
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label for="nome">Nome do evento</label>
+        <input id="nome" name="nome" maxlength="120" value="{{ valores.get('nome', '') }}" required>
+
+        <label for="data">Data</label>
+        <input id="data" name="data" type="date" value="{{ valores.get('data', '') }}" required>
+
+        <label for="local">Local</label>
+        <input id="local" name="local" maxlength="120" value="{{ valores.get('local', '') }}">
+
+        <label for="vagas">Quantidade de vagas</label>
+        <input id="vagas" name="vagas" type="number" min="0" step="1" value="{{ valores.get('vagas', '') }}">
+
+        <button type="submit">Cadastrar</button>
     </form>
 
-    <!-- Os eventos vem do BANCO, nao mais de uma lista em memoria. -->
-    <ul>
-      {% for e in eventos %}
-        <li>{{ e.id }} — {{ e.nome }} — {{ e.data }} — {{ e.local }} — {{ e.vagas }} vagas</li>
-      {% endfor %}
-    </ul>
+        <!-- O JavaScript habilitará a consulta à API externa. -->
+    <section id="consulta-cep" hidden>
+        <h2>Consultar endereço do evento</h2>
 
-    <p><em>Encerre o servidor e execute novamente: os eventos continuam aqui.</em></p>
-  </body>
-</html>
+        <!-- O campo fica fora do formulário de cadastro. -->
+        <label for="cep">CEP do local</label>
+        <input id="cep" type="text" inputmode="numeric" maxlength="9" placeholder="00000-000">
+
+        <!-- Consulta o CEP sem enviar o cadastro do evento. -->
+        <button type="button" id="buscar-cep">Consultar CEP</button>
+
+        <!-- Recebe o endereço encontrado ou uma mensagem de erro. -->
+        <p id="endereco" role="status"></p>
+
+        <p>Fonte dos endereços: ViaCEP.</p>
+    </section>
+
+    <h2>Eventos cadastrados</h2>
+
+    <!-- O JavaScript habilita a consulta sem recarregar. -->
+    <button type="button" id="atualizar" hidden>Atualizar sem recarregar</button>
+
+    <!-- Recebe mensagens de sucesso ou erro do JavaScript. -->
+    <p id="retorno" role="status"></p>
+
+    <!-- O JavaScript atualizará somente o conteúdo desta área. -->
+    <div id="resultados">
+        {% if eventos %}
+            <p>Total de eventos: {{ eventos|length }}</p>
+
+            <ul>
+                {% for e in eventos %}
+                    <li>
+                        <strong>{{ e.nome }}</strong>
+                        — {{ e.data }}
+                        — {{ e.local or 'Local não informado' }}
+                        — Vagas: {{ e.vagas if e.vagas is not none else 'Não informadas' }}
+
+                        <a href="{{ url_for('evento.editar', id=e.id) }}">Editar</a>
+
+                        <!-- A exclusão continua protegida pelo perfil. -->
+                        {% if g.usuario.perfil == "admin" %}
+                            <form method="post" action="{{ url_for('evento.excluir', id=e.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit">Excluir</button>
+                            </form>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Nenhum evento cadastrado.</p>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script defer src="{{ url_for('static', filename='script.js') }}"></script>
+{% endblock %}

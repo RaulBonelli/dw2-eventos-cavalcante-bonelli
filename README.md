@@ -1,127 +1,175 @@
-# Sistema Web de Gestão de Eventos Acadêmicos — Aula 6 (DW2)
+# projeto-integrador-web2
 
-Projeto-exemplo da **Aula 6**. Etapa 2 do Projeto Integrador: os dados deixam de viver em uma lista na memória e passam a ser **gravados em um banco de dados**, com SQL escrito à mão.
+> Projeto Integrador da disciplina de Desenvolvimento Web II.
 
-> A diferença para a Aula 4: cadastre um evento, **encerre o servidor**, execute novamente — e o evento continua lá.
 
-O código usa **apenas os comandos apresentados nos Anexos de Python das Aulas 2 a 6**. Nada além disso.
+##  Integrantes
 
-## Integrantes da dupla
+- Raul da Silva Bonelli
 
-- Integrante 1: _(nome)_
-- Integrante 2: _(nome)_
+- Bianca Ribeiro Cavalcante
 
----
 
-## Estrutura
+#  Estrutura do Projeto
 
 ```
-projeto_aula06/
-├── app.py                        # cria o app, registra o Blueprint e as tabelas
-├── database.py                   # conexão + criação das tabelas (DER da Aula 5)
-├── consultar.py                  # "prova dos nove": só consulta, sem subir o servidor
-├── models/
-│   └── evento.py                 # Model: entidade Evento
-├── dao/
-│   └── evento_dao.py             # DAO: todo o SQL fica aqui
-├── controllers/
-│   └── evento_controller.py      # Controller: usa o DAO, não conhece SQL
-├── templates/
-│   └── index.html                # View: lista + formulário
-├── instance/                     # (gerado) eventos.db — ignorado pelo Git
+projeto-integrador-web2/
+├── app.py
 ├── requirements.txt
-├── .gitignore
-└── README.md
+├── Dockerfile -- Opcional
+└── .dockerignore -- Opcional
 ```
 
-| Camada | Arquivo | Responsabilidade |
-| --- | --- | --- |
-| Model | `models/evento.py` | Representa a entidade Evento. |
-| View | `templates/index.html` | Apresenta os dados e coleta o formulário. |
-| Controller | `controllers/evento_controller.py` | Coordena a requisição; pede ao DAO. |
-| Acesso a dados | `dao/evento_dao.py` | Concentra o SQL (INSERT e SELECT). |
-| Infraestrutura | `database.py` | Conexão e criação das tabelas. |
 
----
+##  Como Executar o Projeto
 
-## Como executar
+### Opção 1: Execução Local (Python na máquina)
 
-Sempre a partir da **raiz do projeto** (a pasta que contém `app.py`).
+1. **Clonar/Acessar o projeto:** Abra o terminal na pasta raiz do projeto.
 
-**Windows (cmd):**
+2. **Criar o ambiente virtual (venv):**
 
 ```
 python -m venv venv
-venv\Scripts\activate
+```
+
+3. **Ativar a venv:**
+
+   - **Windows (PowerShell):**
+
+   - ```
+.\venv\Scripts\Activate
+```
+
+   - *(Se ocorrer erro de permissão de script, execute no PowerShell: (Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned);(& "C:\Users\Nome-do-usuario\projeto-integrador-web2\venv\Scripts\Activate.ps1") *
+
+   - *No lugar das aspas, adicionar o caminho do projeto*
+
+4. **Instalar as dependências:**
+
+```
 pip install -r requirements.txt
+```
+
+5. **Executar a aplicação:**
+
+```
 python app.py
 ```
 
-**macOS / Linux:**
+Acesse no navegador : **`http://localhost:(Porta exibida no terminal)`**
+
+
+### Opção 2: Execução via Docker (Python no Docker)
+
+1. **Pré-requisitos:** Garantir que o Docker Desktop esteja instalado e ativo.
+
+2. **Construir a imagem Docker:**
 
 ```
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-python app.py
+docker build -t meu-flask-app:1.0 .
 ```
 
-Abra: http://127.0.0.1:5000
+3. **Executar o contêiner:**
 
----
+   - **Modo Interativo (com logs no terminal):**
 
-## A prova dos nove (o ponto central da aula)
-
-1. Rode `python app.py` e **cadastre alguns eventos**.
-2. Encerre o servidor com **Ctrl+C**.
-3. Execute:
-
-```
-python consultar.py
+   - ```
+docker run --name meu-flask-container -p 5000:5000 meu-flask-app:1.0
 ```
 
-4. Os eventos aparecem — porque foram **gravados no banco**, não em uma lista na memória.
+   - **Modo Em Segundo Plano (Detached):**
 
----
+   - ```
+docker run -d --name meu-flask-container -p 5000:5000 meu-flask-app:1.0
+```
 
-## O que observar no código
+4. **Acessar a aplicação:** Abra o navegador em: **`http://localhost:5000`**
 
-- **`?` nos comandos SQL** (`dao/evento_dao.py`): os valores nunca são colados dentro do texto do comando — isso protege contra SQL Injection.
-- **`conexao.commit()`**: sem ele, o `INSERT` não é confirmado e **nada é gravado**, sem gerar erro algum. É o tropeço mais comum da aula.
-- **Tuplas → objetos**: o banco devolve tuplas; o DAO percorre as linhas com um `for` e monta objetos `Evento`, para que a View escreva `e.nome` em vez de `linha[1]`. Na Aula 7, o ORM fará isso automaticamente.
-- **O Controller não conhece SQL**: ele só chama `EventoDAO.salvar()` e `EventoDAO.listar()`. É essa separação que permitirá trocar a tecnologia de acesso a dados na próxima aula.
-- **`os.makedirs`** em `database.py`: o SQLite cria o *arquivo*, mas não a *pasta*.
 
-## Comandos de Python utilizados
+##  Configurações do Projeto
 
-Todos já vistos nos anexos:
+### `Dockerfile`
 
-| Comando | Anexo |
-| --- | --- |
-| `import`, `from ... import`, `def`, `return`, `if`, `@decorador` | Aula 2 |
-| listas, `append`, `for ... in`, classes (`class`, `__init__`, `self`), `request.form["x"]`, `render_template`, `redirect`, `{{ }}` e `{% for %}` | Aula 4 |
-| valor padrão de parâmetro (`id=None`) | Aula 5 |
-| `import sqlite3`, `connect`, `cursor`, `execute`, `?`, tuplas, aspas triplas, `fetchall`, `commit`, `close`, `@staticmethod`, `os.makedirs` | Aula 6 |
+```
+FROM python:3.14.7-slim
 
-## Esquema criado (a partir do DER da Aula 5)
+WORKDIR /app
 
-| Tabela | Colunas |
-| --- | --- |
-| evento | id (PK), nome, data, local, vagas |
-| participante | id (PK), nome, email |
-| inscricao | id (PK), participante_id, evento_id, data_inscricao |
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
-> Nesta aula a aplicação usa a tabela `evento` (inserção e consulta). As demais já ficam criadas para as próximas etapas. O CRUD completo é o conteúdo da Aula 8.
+COPY requirements.txt .
 
-## Próximos passos
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
 
-| Etapa | Conteúdo | Aula |
-| --- | --- | --- |
-| 2 (em curso) | Persistência com SQL direto | 6 |
-| 2 | O mesmo DAO, agora com ORM | 7 |
-| 2 | CRUD completo integrado à interface | 8 |
+COPY . .
 
----
+EXPOSE 5000
 
-*Desenvolvimento Web II — CST em Desenvolvimento de Software Multiplataforma — Fatec Porto Ferreira*
-*Professor: Vagner dos Santos*
+CMD ["python", "app.py"]
+```
+
+- **Base:** Imagem Python otimizada (`slim`).
+
+- **Flags de ambiente:** Evita geração de `.pyc` (`PYTHONDONTWRITEBYTECODE`) e garante envio imediato de logs (`PYTHONUNBUFFERED`).
+
+- **Instalação:** Copia e instala apenas os pacotes de `requirements.txt` sem cache extra.
+
+### `app.py`
+
+```
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route("/")
+def inicio():
+    return "Aplicação Flask executando no Docker!"
+
+if __name__ == "__main__":
+    app.run(
+        host="0.0.0.0",
+        port=5000,
+        debug=True
+    )
+```
+
+- **Host `0.0.0.0`:** Permite que o servidor Flask receba requisições externas através do mapeamento de porta do Docker.
+
+
+##  Comandos Úteis do Docker
+
+| Ação | Comando |
+| - | - |
+| **Listar Imagens** | `docker images` |
+| **Listar Contêineres Rodando** | `docker ps` |
+| **Listar Todos os Contêineres** | `docker ps -a` |
+| **Acompanhar Logs** | `docker logs -f meu-flask-container` |
+| **Pausar / Despausar** | `docker pause meu-flask-container` / `docker unpause meu-flask-container` |
+| **Parar / Iniciar / Reiniciar** | `docker stop meu-flask-container` / `docker start meu-flask-container` / `docker restart meu-flask-container` |
+| **Remover Contêiner** | `docker rm meu-flask-container` |
+| **Remover Imagem** | `docker rmi meu-flask-app:1.0` |
+| **Acessar Terminal Interno** | `docker exec -it meu-flask-container bash` |
+
+
+
+##  Fluxo de Funcionamento
+
+```
+requirements.txt
+      │
+      ▼
+Dockerfile ───────► docker build ───► Imagem Docker
+                                            │
+                                            ▼
+                                       docker run
+                                            │
+                                            ▼
+                                        Container
+                                            │
+                                            ▼
+                                   http://localhost:5000
+```
+

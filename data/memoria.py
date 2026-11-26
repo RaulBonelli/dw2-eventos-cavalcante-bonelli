@@ -1,2 +1,1 @@
-# data/memoria.py
 eventos = []
