@@ -46,7 +46,7 @@
                 <!-- O servidor confere esse token antes de aceitar o envio. -->
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                <button type="submit">Sair</button>
+                <button type="submit" style="position: absolute; right: 140px;">Sair</button>
             </form>
         {% endif %}
 
@@ -55,11 +55,11 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <button type="submit" name="tema" value="claro">
-                Tema claro
+                ☀️
             </button>
 
             <button type="submit" name="tema" value="escuro">
-                Tema escuro
+                🌑
             </button>
         </form>
     </header>
